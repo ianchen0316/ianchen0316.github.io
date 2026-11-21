@@ -64,3 +64,9 @@ All LLM-subtree registry rows were classified `Domain = Large Language Model`. E
 ## Next expansion
 
 The `Large Language Model` domain can eventually include training, fine-tuning, evaluation and inference learning hubs. Do not move or publish existing private Notion pages without reviewing their content and access rules first.
+
+## Focused atlas deep link
+
+The [Large Language Model Notion domain](https://app.notion.com/p/41f75fdeb6eb812eaac8d3fbf4bc31e4) points to [its interactive subgraph](https://ianchen0316.github.io/knowledge-graph/?focus=llm-domain). The webpage initializes the graph scope from a `focus` query parameter, showing the selected node plus its hierarchy descendants; selecting an area in the sidebar updates the URL for easy sharing. Invalid node IDs fall back to the full graph.
+
+The domain landing page is intentionally minimal: a shared 📘 icon on the domain and the two main learning hubs, titles and gray one-line descriptions, then curated Notion reference links to the relevant original CS336 and CME295 notes. Existing child pages are retained, and no course-note content is moved.
