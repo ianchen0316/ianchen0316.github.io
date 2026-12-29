@@ -2,6 +2,15 @@
 
 Personal website: [ianchen0316.github.io](https://ianchen0316.github.io/).
 
+## Inline study editor
+
+Every Markdown post now has a Study Tools bar.
+- **Highlighter**: select a passage in one paragraph, list item, heading or table cell; choose a color or add an annotation. Highlights and notes are stored in the current browser and can be exported as JSON.
+- **Edit Markdown**: load the current source from GitHub, edit the Markdown body, and use the formatting/undo controls. YAML front matter is preserved. Drafts are automatically saved locally; use Download .md for a portable backup.
+- **Stage in Markdown**: move a private highlight into the Markdown draft if its quote matches the source uniquely. Otherwise locate the text manually. Only staged, committed highlights become public.
+- **Check & copy for GitHub**: the editor checks the source blob SHA before copying the complete file. Open the GitHub editor, paste the full Markdown, review the diff, and commit. GitHub Pages deploys from main. If GitHub has changed since the draft was started, export and reconcile against the newest file before publishing.
+- Publishing uses GitHub's native authentication, not a token stored on the website. The static site does not have a private account backend. Private annotations are browser/device-specific; clear site data or discard a draft only after backing it up if needed. Painted highlights use the CSS Custom Highlight API, with a saved-quote list on unsupported browsers.
+
 ## Content organization
 
 - `/study/`: searchable study library, automatically grouped by subject and note type.
