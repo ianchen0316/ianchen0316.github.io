@@ -12,7 +12,8 @@ mermaid: true
 ---
 
 **Stanford CS336 · Language Modeling from Scratch**  
-[1. Overview and Tokenization]({% post_url 2026-12-29-cs336-lecture-01-tokenization %}) · [2. Resource Accounting]({% post_url 2026-12-29-cs336-lecture-02-resource-accounting %}) · **3. Architectures and Hyperparameters**
+[1. Overview and Tokenization]({% post_url 2026-12-29-cs336-lecture-01-tokenization %}) · [2. Resource Accounting]({% post_url 2026-12-29-cs336-lecture-02-resource-accounting %}) · **3. Architectures and Hyperparameters**  
+[12. Evaluation]({% post_url 2026-12-29-cs336-lecture-12-evaluation %}) · [13. Data I — Sources and Datasets]({% post_url 2026-12-29-cs336-lecture-13-data-sources %}) · [14. Data II — Filtering, Deduplication and Mixing]({% post_url 2026-12-29-cs336-lecture-14-data-processing %})
 
 ## How the design decisions fit together
 
