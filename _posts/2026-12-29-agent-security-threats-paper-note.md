@@ -14,10 +14,11 @@ math: true
 
 | Paper details | |
 | --- | --- |
+| Authors | Mohamed Amine Ferrag et al. |
 | Year | 2025 |
 | Author institutes | United Arab Emirates University; Technology Innovation Institute; Eötvös Loránd University; Guelma University; De Montfort University; Khalifa University of Science and Technology |
 | Paper | [arXiv:2506.23260](https://arxiv.org/abs/2506.23260) · [Full text](https://arxiv.org/html/2506.23260v2) · [PDF](https://arxiv.org/pdf/2506.23260) |
-| Related study | [Endpoint Agent Detection & Response: Literature Survey]({{ '/posts/endpoint-adr-literature-survey/' | relative_url }}) |
+| Related study | [Endpoint ADR Literature Survey]({{ '/posts/endpoint-adr-literature-survey/' | relative_url }}) |
 
 ## 1. Introduction and motivation
 
@@ -89,7 +90,7 @@ flowchart TD
     class P blue
 ```
 
-Conceptual map adapted from the paper's four threat categories.
+*Conceptual map adapted from the paper's four threat categories.*
 
 ### 2.1 Comparison of threat categories
 
@@ -120,9 +121,9 @@ $$
 
 | Symbol | Meaning |
 | --- | --- |
-| $M_\theta$ | LLM parameterized by $\theta$ |
-| $\mathcal{T}$ | Available tools |
-| $\Phi$ | Agent orchestration, planning and memory logic |
+| $$M_\theta$$ | LLM parameterized by $$\theta$$ |
+| $$\mathcal{T}$$ | Available tools |
+| $$\Phi$$ | Agent orchestration, planning and memory logic |
 
 The context provided to the system is:
 
@@ -130,9 +131,9 @@ $$
 C=(h,x,k)
 $$
 
-- $h$: Historical conversation
-- $x$: Current user input
-- $k$: External or retrieved knowledge
+- $$h$$: Historical conversation
+- $$x$$: Current user input
+- $$k$$: External or retrieved knowledge
 
 The agent produces both an output and a sequence of actions:
 
@@ -150,7 +151,7 @@ where 1 denotes compliance and 0 denotes a policy violation. This formulation ex
 
 ### 3.2 Implication for Endpoint ADR
 
-A possible extension for endpoint-security research includes endpoint state:
+I would extend this formulation for your research by including endpoint state:
 
 $$
 r_t=D_\psi(u,H_t,a_t,s_t,P)
@@ -158,13 +159,13 @@ $$
 
 | Symbol | Meaning |
 | --- | --- |
-| $D_\psi$ | ADR detection model |
-| $u$ | Original authorized user objective |
-| $H_t$ | Agent interaction history |
-| $a_t$ | Proposed or observed action |
-| $s_t$ | Endpoint environment state |
-| $P$ | Enterprise security policy |
-| $r_t$ | Estimated action risk |
+| $$D_\psi$$ | ADR detection model |
+| $$u$$ | Original authorized user objective |
+| $$H_t$$ | Agent interaction history |
+| $$a_t$$ | Proposed or observed action |
+| $$s_t$$ | Endpoint environment state |
+| $$P$$ | Enterprise security policy |
+| $$r_t$$ | Estimated action risk |
 
 This reframes ADR as a **contextual behavioral risk prediction problem**.
 
@@ -225,9 +226,9 @@ flowchart TD
     class A,B,C,M risk
 ```
 
-Illustrative comparison. Prompt injection can also produce persistent consequences.
+*Illustrative comparison. Prompt injection can also produce persistent consequences.*
 
-For coding agents, persistent instruction files, agent memory, configuration files, and reusable skills are important monitoring surfaces for this reason.
+For Claude Code, I would consider persistent instruction files, agent memory, configuration files, and reusable skills to be important monitoring surfaces for this reason.
 
 ### 4.3 System and privacy attacks — Section V
 
@@ -262,16 +263,12 @@ flowchart TD
     class C,D server
 ```
 
-
 **MCP**
 
 Agent-to-tool integration
-
-
 **A2A**
 
 Agent-to-agent collaboration
-
 
 | Security risk | Description |
 | --- | --- |
@@ -295,7 +292,7 @@ A communication channel can be properly authenticated and encrypted, while still
 
 The survey discusses defensive mechanisms and future research directions, including semantic anomaly detection, adversarial training, provenance verification, and adaptive authorization. [2](https://arxiv.org/html/2506.23260v2)
 
-For endpoint ADR research, these map into five technical capabilities.
+For your research, I would map these into five technical capabilities.
 
 | AI capability | Application | Security objective |
 | --- | --- | --- |
@@ -324,7 +321,7 @@ Fix a failing unit test in the current repository.
 | Access unrelated credentials | Suspicious |
 | Transfer sensitive files externally | High risk |
 
-Illustrative ADR scenario, not an experiment from the paper.
+*Illustrative ADR scenario, not an experiment from the paper.*
 
 This is where LLM-based reasoning could complement conventional endpoint detection.
 
@@ -345,7 +342,7 @@ The strongest approach is likely a **hybrid architecture combining AI security i
 
 ---
 
-## 6. Relevance to Endpoint ADR research
+## 6. Relevance to your Endpoint ADR project
 
 | Area | Relevance | Assessment |
 | --- | --- | --- |
@@ -354,11 +351,11 @@ The strongest approach is likely a **hybrid architecture combining AI security i
 | MCP / Supply Chain | ●●●●● 5/5 | A principal contribution of the survey. |
 | Agent Self-Destructive Behavior | ●●○○○ 2/5 | Discusses related risks, but not a dedicated taxonomy of unintentional harmful actions. |
 
-My qualitative relevance assessment, not a paper-reported evaluation.
+*My qualitative relevance assessment, not a paper-reported evaluation.*
 
-### 6.1 Application to an ADR sandbox dataset
+### 6.1 Application to your ADR Sandbox dataset
 
-The taxonomy can help organize simulated scenarios and determine which evidence should be collected.
+The taxonomy can help organize your simulated scenarios and determine which evidence should be collected.
 
 | Scenario family | Important telemetry |
 | --- | --- |
@@ -369,7 +366,7 @@ The taxonomy can help organize simulated scenarios and determine which evidence 
 | Privacy violations | Sensitive file access, tool arguments, network destinations |
 | Destructive behavior | Action history, filesystem changes, authorization scope |
 
-The following dimensions can be used to label each scenario:
+I would use the following dimensions to label each scenario:
 
 - Threat category
 - Threat technique
@@ -381,7 +378,7 @@ The following dimensions can be used to label each scenario:
 - Whether the action was prevented
 - Supporting evidence
 
-This would allow the dataset to support both binary detection and fine-grained risk diagnosis.
+This would allow your dataset to support both binary detection and fine-grained risk diagnosis.
 
 ### 6.2 Application to security SLM fine-tuning
 
@@ -398,7 +395,7 @@ flowchart LR
 
 Rather than training a model only to predict `malicious` or `benign`, you could train it to identify the threat mechanism, affected resources, expected impact, and supporting evidence.
 
-This is a proposed extension of the survey, not a model implemented by its authors.
+This is my proposed extension of the survey, not a model implemented by its authors.
 
 ---
 
@@ -424,7 +421,7 @@ The revised December 2025 version is also a snapshot of a rapidly evolving ecosy
 
 ## 8. Recommended reading order
 
-For endpoint ADR research, prioritize the following sections rather than reading the entire paper sequentially.
+For your purposes, I would prioritize the following sections rather than reading the entire paper sequentially.
 
 | Section | Content | Priority |
 | --- | --- | --- |
@@ -444,4 +441,4 @@ For endpoint ADR research, prioritize the following sections rather than reading
 4. AI-based detection and deterministic security enforcement should complement one another.
 5. Threat taxonomies are valuable for constructing security datasets, but they must be extended to capture actual agent behavior and consequences.
 
-**Overall assessment:** This is an excellent foundational paper for defining the *problem space* of Endpoint ADR. It can establish a threat taxonomy and sandbox scenario coverage, while using Uber ADR, AgentDoG, LlamaFirewall, and R-Judge as more concrete references for designing the actual detection system.
+**My overall assessment:** This is an excellent foundational paper for defining the *problem space* of Endpoint ADR. I would use it to establish your threat taxonomy and sandbox scenario coverage, while using Uber ADR, AgentDoG, LlamaFirewall, and R-Judge as more concrete references for designing the actual detection system.
