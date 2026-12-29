@@ -1,8 +1,13 @@
 ---
-title: Test
+title: Reasoning Models
 date: 2026-01-19 19:49:20 +0800
 categories: ['LLM', 'Courses', '李宏毅']
 tags: ['LLM', 'Reasoning Model', '李宏毅']
+section: study
+study_domain: Large Language Models
+note_type: Course note
+slug: reasoning-model
+description: Introduction to reasoning models, their thinking behavior, and training approaches.
 ---
 
 # Reasoning Models

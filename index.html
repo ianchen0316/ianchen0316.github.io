@@ -1,4 +1,53 @@
 ---
-layout: home
-# Index page
+layout: page
+title: Ian's Study Notebook
+description: Personal study library, research notes, and reflections.
 ---
+<link rel="stylesheet" href="{{ '/assets/css/study-hub.css' | relative_url }}">
+<div class="study-hub">
+  <section class="hub-intro">
+    <div class="hub-eyebrow">Ian Chen · Yu-An Chen</div>
+    <h2>A notebook for lifelong learning.</h2>
+    <p>I study AI, machine learning, agent security, and data systems. This is where I organize what I learn, connect ideas, and occasionally write about other interests.</p>
+    <div class="hub-actions">
+      <a class="hub-primary" href="{{ '/study/' | relative_url }}">Explore study notes <span aria-hidden="true">→</span></a>
+      <a class="hub-secondary" href="{{ '/about/' | relative_url }}">About &amp; CV</a>
+    </div>
+  </section>
+  <section class="hub-section">
+    <h2>Study library</h2>
+    {% assign notes = site.posts | where: "section", "study" %}
+    {% assign domains = notes | group_by: "study_domain" | sort: "name" %}
+    <div class="hub-grid">
+      {% for domain in domains %}
+      <a class="hub-card" href="{{ '/study/' | relative_url }}?domain={{ domain.name | url_encode }}">
+        <span class="hub-card-title">{{ domain.name | escape }}</span>
+        <span class="hub-meta">{{ domain.items.size }} {% if domain.items.size == 1 %}note{% else %}notes{% endif %}</span>
+        <span class="hub-meta">{{ domain.items.first.title | escape | truncate: 110 }}</span>
+      </a>
+      {% endfor %}
+      <a class="hub-card" href="{{ '/knowledge-graph/' | relative_url }}">
+        <span class="hub-card-title">Knowledge Atlas</span>
+        <span class="hub-meta">Explore connections between AI and ML concepts through the interactive graph.</span>
+      </a>
+    </div>
+  </section>
+  <section class="hub-section">
+    <h2>Recent study notes</h2>
+    <div class="hub-list">
+      {% for note in notes limit: 5 %}
+        <article class="hub-entry">
+          <span class="hub-meta">{{ note.study_domain | escape }} · {{ note.note_type | escape }} · {{ note.date | date: "%b %Y" }}</span>
+          <h3><a href="{{ note.url | relative_url }}">{{ note.title | escape }}</a></h3>
+          {% if note.description %}<p>{{ note.description | escape }}</p>{% endif %}
+        </article>
+      {% endfor %}
+    </div>
+    <a href="{{ '/study/' | relative_url }}">View the complete study index →</a>
+  </section>
+  <section class="hub-section">
+    <h2>Personal writing</h2>
+    <p>Reflections and interests beyond technical study.</p>
+    <a href="{{ '/thoughts/' | relative_url }}">Read personal thoughts →</a>
+  </section>
+</div>

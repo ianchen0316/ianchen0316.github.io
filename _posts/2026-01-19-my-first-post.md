@@ -1,8 +1,11 @@
 ---
-title: Test
+title: Hello
 date: 2026-01-19 19:49:20 +0800
-categories: ['LLM', 'Agent']
-tags: ['LangGraph', 'Agentic Workflow']
+categories: ['Personal']
+tags: ['personal']
+section: thoughts
+note_type: Personal note
+slug: my-first-post
 ---
 
 HI!

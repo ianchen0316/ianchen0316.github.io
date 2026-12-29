@@ -1,0 +1,26 @@
+---
+title: Thoughts
+icon: fas fa-pen-nib
+order: 2
+description: Personal reflections and interests outside the technical study library.
+---
+<link rel="stylesheet" href="{{ '/assets/css/study-hub.css' | relative_url }}">
+<div class="study-hub">
+  <p>Personal reflections, interests, and ideas outside the technical study library.</p>
+  {% assign writings = site.posts | where: "section", "thoughts" %}
+  {% if writings.size > 0 %}
+  <section class="hub-section">
+    <div class="hub-list">
+    {% for post in writings %}
+      <article class="hub-entry">
+        <span class="hub-meta"><time datetime="{{ post.date | date_to_xmlschema }}">{{ post.date | date: "%b %d, %Y" }}</time></span>
+        <h3><a href="{{ post.url | relative_url }}">{{ post.title | escape }}</a></h3>
+        {% if post.description %}<p>{{ post.description | escape }}</p>{% endif %}
+      </article>
+    {% endfor %}
+    </div>
+  </section>
+  {% else %}
+  <p>No personal writing published yet.</p>
+  {% endif %}
+</div>
