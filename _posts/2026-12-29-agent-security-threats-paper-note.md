@@ -424,7 +424,57 @@ The paper proposes a unified end-to-end view of agent security, formalizes attac
 
 Related study: [Endpoint ADR Literature Survey]({{ '/posts/endpoint-adr-literature-survey/' | relative_url }}).
 
-### A.1. Endpoint risk formulation
+### A.1. ADR scope and coverage of the survey taxonomy
+
+**Research question:** Does Endpoint ADR primarily address Input Manipulation (Section III) and Protocol Vulnerabilities (Section VI)?
+
+**Yes, with an important qualification.** These are the principal *adversarial threat sources* for endpoint-based, tool-using agents, but ADR is a cross-cutting detection and response capability rather than a threat category itself. The survey describes attack mechanisms; ADR observes their manifestations in agent behavior and the endpoint environment.
+
+| Survey threat domain | Endpoint ADR relevance | Potential ADR capabilities |
+| --- | --- | --- |
+| III. Input Manipulation | **Core** | Detect direct and indirect prompt injection, track instruction provenance, and assess whether proposed actions align with authorized user intent. |
+| IV. Model Compromise | Partial / indirect | Monitor unexpected memory or persistent instruction changes and detect suspicious downstream behavior. Backdoored model weights and training-data poisoning are typically outside an endpoint sensor's direct visibility. |
+| V. System & Privacy Attacks | **High** | Identify unauthorized access to sensitive resources, credential exposure, data exfiltration, and abnormal system activity; corroborate these findings with endpoint telemetry. Some model-side privacy or side-channel attacks remain outside local visibility. |
+| VI. Protocol Vulnerabilities | **Core** | Assess MCP server and tool trust, detect suspicious tool descriptions or responses, monitor unauthorized calls, and correlate protocol activity with endpoint behavior. Actual protocol flaws require complementary authentication, authorization, integrity checks, and server-side mitigations. |
+
+*This is a proposed scope mapping for endpoint ADR, not a coverage evaluation reported by the survey authors.*
+
+#### Where ADR operates
+
+```mermaid
+flowchart TD
+    A["Input manipulation"] --> C["AI agent"]
+    B["Protocol / supply-chain compromise"] --> C
+    M["Model or memory compromise"] --> C
+    N["Unintentional agent errors"] --> C
+    C --> T["Tool calls and agent actions"]
+    T --> E["Endpoint effects"]
+    E --> D["Potential harm: data exposure, file damage, unauthorized execution"]
+    C -. "Agent telemetry" .-> ADR["Endpoint ADR"]
+    T -. "Tool telemetry" .-> ADR
+    E -. "OS telemetry" .-> ADR
+    ADR --> R["Detect, assess, respond"]
+    classDef monitor fill:#D1FAE5,stroke:#059669,color:#064E3B
+    class ADR,R monitor
+```
+
+*Original research interpretation, not a figure reproduced from the paper.*
+
+The distinctive value of endpoint ADR is the ability to correlate **authorized user intent, agent context, proposed actions, and observable system effects**. Conventional EDR can provide evidence of process execution, file access, and network connections; agent-specific telemetry adds the causal and semantic context needed to evaluate whether an operation is justified. This complements the observability and contextual detection approach in [Uber's ADR paper](https://arxiv.org/abs/2605.17380).
+
+#### Three complementary detection capabilities
+
+| Capability | Core question | Example risks |
+| --- | --- | --- |
+| Input security | Is the agent being manipulated by untrusted content? | Indirect prompt injection, conflicting instructions |
+| Tool and supply-chain security | Is the agent interacting with a compromised or untrustworthy component? | Malicious MCP servers, poisoned skills, unsafe package behavior |
+| Behavioral security | Is the agent's proposed or observed action unsafe or outside its authorization? | Unintended deletion, excessive scope, unauthorized sensitive-data access |
+
+The third capability extends beyond the survey's adversarial taxonomy: **unintentional destructive agent behavior can occur in the absence of an attacker**, for example when a task is underspecified or the agent makes an incorrect assumption. It is therefore useful to separate the source or mechanism of risk from the observed behavior and its impact. Supply-chain compromise likewise spans categories depending on whether an artifact manipulates input, compromises persistent state, or abuses the tool/protocol boundary.
+
+**Recommended research scope:** use Sections III and VI as the foundation for adversarial scenario design; use Section V to characterize system and privacy impacts and attacks; monitor the observable subset of Section IV; and add non-adversarial harmful behavior as a distinct scenario family. This positions ADR as an agent behavioral security service rather than only a prompt-injection or MCP attack detector. ADR can reduce and detect risk, but it cannot by itself eliminate model or protocol vulnerabilities.
+
+### A.2. Endpoint risk formulation
 
 I would extend this formulation for your research by including endpoint state:
 
@@ -446,7 +496,7 @@ This reframes ADR as a **contextual behavioral risk prediction problem**.
 
 Unlike conventional malicious-content classification, this formulation allows the same command or tool call to receive different risk scores depending on its surrounding context.
 
-### A.2. Monitoring surfaces and corroborating telemetry
+### A.3. Monitoring surfaces and corroborating telemetry
 
 **Why it matters:** For an endpoint agent, a document, source code comment, README file, or tool response can become part of the model context.
 
@@ -464,7 +514,7 @@ From an ADR perspective, these risks reinforce the value of conventional endpoin
 
 These signals provide independent evidence of security impact.
 
-### A.3. AI-assisted defense design
+### A.4. AI-assisted defense design
 
 For your research, I would map these into five technical capabilities.
 
