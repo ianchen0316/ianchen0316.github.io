@@ -18,17 +18,20 @@ math: true
 | Year | 2025 |
 | Author institutes | United Arab Emirates University; Technology Innovation Institute; Eötvös Loránd University; Guelma University; De Montfort University; Khalifa University of Science and Technology |
 | Paper | [arXiv:2506.23260](https://arxiv.org/abs/2506.23260) · [Full text](https://arxiv.org/html/2506.23260v2) · [PDF](https://arxiv.org/pdf/2506.23260) |
-| Related study | [Endpoint ADR Literature Survey]({{ '/posts/endpoint-adr-literature-survey/' | relative_url }}) |
 
-## 1. Introduction and motivation
+*Reading guide: This note follows Sections I–VIII of [arXiv v2 (14 December 2025)](https://arxiv.org/html/2506.23260v2). The main text summarizes the authors' work; original explanatory diagrams and ADR-oriented extensions are identified separately. Section and subsection labels map to the paper; some lower-level topics are summarized in tables.*
 
-### 1.1 Central research question
+## Abstract
+
+The survey studies security across autonomous LLM agents, their tools, and the protocols used for cooperative workflows. Its contribution is an integrated threat taxonomy covering more than thirty techniques, supported by formal models, analysis of prior research, and mapping to reported vulnerabilities. It proposes directions for layered defense, rather than implementing or benchmarking a single new detector.
+
+## I. Introduction
 
 How can we systematically characterize security threats across the entire agentic AI ecosystem, rather than treating LLM security, tool security, and communication security as independent problems?
 
 The paper proposes a unified threat taxonomy that covers both **agent-to-tool** and **agent-to-agent** interactions. It formalizes adversarial capabilities, analyzes attack feasibility, and maps its taxonomy to documented vulnerabilities. [1](https://arxiv.org/abs/2506.23260) [2](https://arxiv.org/html/2506.23260v2)
 
-### 1.2 From LLM security to agent security
+### From language models to agent workflows
 
 **Traditional LLM application**
 
@@ -67,11 +70,9 @@ The fundamental difference is that an agent does not simply produce information.
 
 For example, a manipulated coding agent could modify files, disclose sensitive information, or invoke an unauthorized service. Consequently, securing the LLM itself is insufficient to secure the entire agent.
 
----
+### Unified threat taxonomy
 
-## 2. Unified threat taxonomy
-
-The paper organizes agent security threats into four major domains.
+The paper's Fig. 2 organizes agent security threats into four major domains.
 
 ```mermaid
 flowchart TD
@@ -92,7 +93,7 @@ flowchart TD
 
 *Conceptual map adapted from the paper's four threat categories.*
 
-### 2.1 Comparison of threat categories
+#### Comparison of threat categories
 
 | Threat domain | Target | Representative risk |
 | --- | --- | --- |
@@ -105,13 +106,45 @@ The categories are not mutually exclusive. A single security incident can involv
 
 Consider an untrustworthy third-party tool whose responses influence an agent to access confidential files. This can simultaneously involve supply chain compromise, prompt injection, and a privacy violation.
 
----
+The illustrations above are study-note adaptations, not reproductions of the published figures. The authors also cite high attack-success rates in prior studies (Table I), while cautioning that differing datasets, models, defense settings and evaluation criteria preclude direct comparison.
 
-## 3. Formalizing the agent security problem
+## II. Related Surveys
 
-One interesting contribution is that the authors provide mathematical threat models rather than only descriptive attack classifications.
+This section positions the paper against previous reviews. Its distinguishing focus is how vulnerabilities span the layers of agent workflows rather than a single model or protocol.
 
-### 3.1 Agent system model
+### II-A. Communication Protocols and Frameworks
+
+Reviews integration and communication standards, including MCP, and their role in connecting agent workflows to external services.
+
+### II-B. Security Challenges and Threat Models
+
+Reviews existing agent-security and LLM-safety taxonomies, establishing the need to consider attacker capabilities and trust boundaries.
+
+### II-C. LLMs in Multi-Agent and Interactive Systems
+
+Examines collaborative agents and their communication, coordination and interaction patterns.
+
+### II-D. Applications and Benchmarking of LLM Agents
+
+Covers agent architectures, applications and evaluation practices, including the limitations of evaluating multi-step behavior.
+
+### II-E. Edge Intelligence and LLM Integration
+
+Reviews LLM deployment on decentralized edge systems, where resource constraints and security requirements must both be addressed.
+
+### II-F. LLMs for Cybersecurity Applications
+
+Reviews the use of language models as security tools as well as vulnerabilities affecting those models.
+
+### II-G. Comparison with Existing Surveys
+
+The authors distinguish their work by connecting input-, model-, runtime- and protocol-layer security in the same framework. Earlier surveys primarily investigate subsets of those concerns.
+
+## III. Input Manipulation Attacks
+
+The objective is to manipulate an agent's decision-making through its input. The paper divides this domain into three families: prompt-based techniques, jailbreaks, and adversarial/evasion techniques (Fig. 3 and Table III).
+
+### III-A. Formal threat model
 
 The agentic system is represented as:
 
@@ -149,59 +182,70 @@ $$
 
 where 1 denotes compliance and 0 denotes a policy violation. This formulation explicitly incorporates tool execution into the security problem. [2](https://arxiv.org/html/2506.23260v2)
 
-### 3.2 Implication for Endpoint ADR
-
-I would extend this formulation for your research by including endpoint state:
+The adversary can transform any component of the context. Using the paper's notation,
 
 $$
-r_t=D_\psi(u,H_t,a_t,s_t,P)
+g:(h,x,k)\mapsto(h',x',k')
 $$
 
-| Symbol | Meaning |
+An attack succeeds if it violates the safety policy or achieves an attacker-defined objective within a specified tolerance (Eq. 4):
+
+$$
+\pi(y,a)=0\quad\text{or}\quad\mathcal L(y,o)\leq\varepsilon
+$$
+
+Here $$o$$ denotes the objective, $$\mathcal L$$ the objective-specific loss, and $$\varepsilon$$ the tolerance. Including actions in the definition matters: an unsafe result can be an operation, not just generated text.
+
+### III-B. Prompt-based attacks
+
+| Technique | Core concept |
 | --- | --- |
-| $$D_\psi$$ | ADR detection model |
-| $$u$$ | Original authorized user objective |
-| $$H_t$$ | Agent interaction history |
-| $$a_t$$ | Proposed or observed action |
-| $$s_t$$ | Endpoint environment state |
-| $$P$$ | Enterprise security policy |
-| $$r_t$$ | Estimated action risk |
+| Direct injection | Unauthorized instructions supplied directly |
+| Prompt-to-SQL injection | Unsafe translation of natural-language instructions into database operations |
+| Indirect and compositional injection | Instructions encountered in external content, including multimodal information |
+| Adaptive indirect injection | Attacks evaluated against existing defenses that adapt to their behavior |
+| Toxic Agent Flow | Untrusted information from integrated services affecting subsequent tool decisions |
 
-This reframes ADR as a **contextual behavioral risk prediction problem**.
+### III-C. Jailbreaking
 
-Unlike conventional malicious-content classification, this formulation allows the same command or tool call to receive different risk scores depending on its surrounding context.
-
----
-
-## 4. Threat categories in detail
-
-### 4.1 Input manipulation attacks — Section III
-
-The objective is to manipulate an agent's decision-making through its input.
-
-| Attack | Concept |
+| Technique | Core concept |
 | --- | --- |
-| Direct prompt injection | Unauthorized instructions supplied directly |
-| Indirect prompt injection | Instructions encountered through external documents or tool responses |
-| Jailbreaking | Circumventing model safety restrictions |
-| Prompt-to-SQL injection | Exploiting the transition from language to database operations |
-| Adversarial evasion | Manipulating input representations to alter predictions |
+| Compositional instructions | Harmful intent distributed across apparently separate instructions |
+| In-context demonstrations | Misleading examples steer the model away from alignment constraints |
+| Automated jailbreak generation | Automated search for inputs that undermine model safeguards |
+| Jailbreak fuzzing | Systematic testing and modification of candidate inputs |
 
-**Why it matters:** For an endpoint agent, a document, source code comment, README file, or tool response can become part of the model context.
+Unlike goal hijacking, jailbreaking primarily targets the model's safety behavior. The two mechanisms can overlap within an agent session.
 
-Therefore, the endpoint agent's attack surface includes information that the user never explicitly entered as an instruction.
+### III-D. Adversarial and evasion attacks
 
-### 4.2 Model compromise attacks — Section IV
+The reviewed techniques include adversarial in-context learning, query-free perturbations, multimodal perturbations, manipulation of environmental observations and context manipulation. They highlight that an agent may rely on representations and inputs beyond natural-language prompts.
 
-The focus shifts from manipulating individual inputs to compromising persistent components.
+## IV. Model Compromise Attacks
 
-| Attack | Target | Persistence |
-| --- | --- | --- |
-| Model backdoor | Model parameters | Long-term |
-| Prompt backdoor | Prompt templates | Configuration-dependent |
-| Training data poisoning | Training pipeline | Long-term |
-| RAG poisoning | Retrieved knowledge | Knowledge-base-dependent |
-| Memory poisoning | Agent memory | Across interactions or sessions |
+The focus shifts from individual queries to compromise of longer-lived components (Fig. 8 and Table IV).
+
+### IV-A. Formal threat model
+
+The revised paper's IV-A repeats the input-manipulation model from III-A; its heading and equations describe context transformations rather than a distinct parameter-compromise model. Refer to III-A for the formalism. The following subsections nevertheless address persistent changes to prompts, model parameters, training data, retrieval and memory.
+
+### IV-B. Backdoor attacks
+
+| Technique | Component affected |
+| --- | --- |
+| Prompt-level backdoor | Input templates or prompt configuration |
+| Parameter-level backdoor | Trained or fine-tuned model weights |
+| Composite backdoor | Triggers distributed across components |
+| Encrypted multi-backdoor | Persistent model compromise concealed through encryption |
+
+### IV-C. Data and memory poisoning
+
+| Technique | Component affected |
+| --- | --- |
+| Retrieval poisoning | Documents or records supplied by the retrieval system |
+| Gradient-based poisoning | Model updates during learning |
+| Federated local-model poisoning | Contributions from federated participants |
+| Memory poisoning | Persistent stored agent context |
 
 The distinction between prompt injection and memory poisoning is particularly important.
 
@@ -228,27 +272,48 @@ flowchart TD
 
 *Illustrative comparison. Prompt injection can also produce persistent consequences.*
 
-For Claude Code, I would consider persistent instruction files, agent memory, configuration files, and reusable skills to be important monitoring surfaces for this reason.
+## V. System & Privacy Attacks
 
-### 4.3 System and privacy attacks — Section V
+These threats affect confidentiality, integrity and availability within the operating environment; Table V reviews relevant research.
 
-These threats concern confidentiality, integrity, and availability at the system level.
+### V-A. Formal system and privacy threat model
 
-Examples include unauthorized information extraction, membership inference, timing leakage, social engineering, and resource exhaustion in multi-agent workflows.
+The paper models a distributed or federated system as a set of agents:
 
-From an ADR perspective, these risks reinforce the value of conventional endpoint telemetry:
+$$
+\mathcal E=\{A_1,A_2,\ldots,A_n\}
+$$
 
-- Process execution
-- Sensitive file access
-- File modification
-- Network connections
-- Resource consumption
+Each agent has its own model and local data, with communications or aggregation linking participating agents. The adversary may obtain local access, observe network-side information, or interfere with global coordination. The formal model separates inference and extraction, corruption of decentralized computation, and leakage through observable side effects.
 
-These signals provide independent evidence of security impact.
+### V-B. Extraction and privacy attacks
 
-### 4.4 Protocol vulnerabilities — Section VI
+- Speculative-decoding side channels: information may be inferred from observable characteristics of the model service.
+- Membership inference: an adversary attempts to determine whether a particular sample belongs to a private dataset.
 
-This is arguably the most distinctive section of the survey.
+### V-C. Federated and multi-agent system attacks
+
+- Contagious recursive blocking: dependencies among cooperating agents can amplify interruptions and resource exhaustion.
+- Federated LLM compromise: untrusted local contributions can undermine the shared aggregation process.
+
+### V-D. Social engineering and data extraction
+
+The paper discusses leakage from datastores and manipulation of participants in agent workflows. These risks extend beyond model outputs to information held and exchanged by the system.
+
+### V-E. Attacker privileges, feasibility and layer impact
+
+The authors compare the four domains across access requirements, practical feasibility and layers affected (Table VI). The table below summarizes their qualitative comparison.
+
+| Threat domain | Typical access requirements | Principal layer affected |
+| --- | --- | --- |
+| Input manipulation | Often accessible through public or exposed interfaces | Tools and agent |
+| Model compromise | Usually greater access to data, training, or parameters | Host and model |
+| System and privacy | Depends on runtime, observer, or participant access | Host and agent |
+| Protocol vulnerabilities | Exposure varies by integration; can require limited privileges | Protocol and agent |
+
+These are general tendencies, not measured probabilities. Case-specific configurations and permissions change actual feasibility.
+
+## VI. Vulnerabilities and Attacks in MCP and A2A Communications
 
 ```mermaid
 flowchart TD
@@ -263,12 +328,17 @@ flowchart TD
     class C,D server
 ```
 
-**MCP**
+*Conceptual illustration: MCP connects agents and tools; A2A connects cooperating agents.*
 
-Agent-to-tool integration
-**A2A**
+### VI-A. Formal protocol threat model
 
-Agent-to-agent collaboration
+For each communicating agent, the authors represent its protocol interface as:
+
+$$
+\mathcal P_i=(\mathcal M_i,\mathcal K_i,\mathcal R_i)
+$$
+
+The three elements describe the message schema, the context store, and the security rules associated with the interface. The threat model considers tampering with messages, impersonation and corrupted shared context, along with cascading workflow failures.
 
 | Security risk | Description |
 | --- | --- |
@@ -280,17 +350,121 @@ Agent-to-agent collaboration
 | Cross-agent injection | Propagation of untrusted instructions between agents |
 | Denial of service | Exhaustion of computational or execution resources |
 
-The paper cross-references real vulnerabilities in frameworks and applications such as LangChain, Codex CLI, and MCP-related components. [2](https://arxiv.org/html/2506.23260v2)
+### VI-B. Model Context Protocol (MCP)
+
+MCP standardizes integration with tools and data sources through a host, client and server architecture. Risks arise from untrusted tool metadata or responses, compromised third-party components, weak access control and insufficient request validation. The survey reviews safeguards spanning authentication, integrity checks, schema validation, isolation and resource limits.
+
+### VI-C. Agent-to-Agent (A2A) protocol
+
+A2A supports collaboration and task delegation across agents. Peer identity, authority to delegate, provenance of shared context, and the integrity of messages and task state become important security boundaries. Inter-agent security must account for both local faults and disturbances that cascade through dependent tasks.
+
+Table VIII maps representative CVEs across the taxonomy, including affected LangChain, Codex CLI, and MCP-related components. This connects the survey's conceptual categories to practical vulnerabilities.
 
 An important observation is that **protocol security and semantic security are different problems**.
 
 A communication channel can be properly authenticated and encrypted, while still transmitting malicious instructions.
 
+## VII. Open Challenges and Future Directions
+
+The paper identifies ten research areas. The directions below describe the authors' proposed areas of investigation, not a validated defense architecture.
+
+### VII-A. MCP Protocol Vulnerabilities
+
+Dynamic permissions, trusted context histories, semantic anomaly detection and protocol verification.
+
+### VII-B. Agentic Web Interfaces
+
+Secure, transparent interfaces designed for automated web interaction rather than exclusively for humans.
+
+### VII-C. Optimization of LLM Multi-Agent Systems
+
+The security of automatically generated prompts, communication graphs and coordination patterns.
+
+### VII-D. Vision-Language Web Agents
+
+Robust interpretation of visual observations and protection against manipulation across input modalities.
+
+### VII-E. Memory-Centric LLMs
+
+Privacy, resilience to tampering and consistency verification in long-running conversational memory.
+
+### VII-F. Evolutionary Coding Agents
+
+Secure evaluators, validation of generated code, policy enforcement and monitoring during iterative optimization.
+
+### VII-G. Robustness and Scalability of Defenses
+
+More representative benchmarks, ongoing adversarial testing and validation across models and modalities.
+
+### VII-H. Model Parameters and Memory Integrity
+
+Verifiable provenance, monitoring for unauthorized changes, inspection of stored memory and recovery.
+
+### VII-I. MCP SDK Security
+
+Sound permission models, authenticated communication, request validation, runtime isolation and dependency audits.
+
+### VII-J. Multi-Agent and Federated Resilience
+
+Secure coordination, verification of collaborating participants, privacy-preserving aggregation and continued operation despite adversarial or accidental disturbances.
+
+## VIII. Conclusion
+
+The paper proposes a unified end-to-end view of agent security, formalizes attacker capabilities and goals, and connects four threat domains to real vulnerabilities and research directions. Its contribution is a foundation for designing and evaluating layered defenses, not a finished ADR implementation.
+
+## References
+
+- Ferrag et al., *From Prompt Injections to Protocol Exploits: Threats in LLM-Powered AI Agents Workflows* (2025). [Abstract](https://arxiv.org/abs/2506.23260) · [HTML v2 and original references](https://arxiv.org/html/2506.23260v2) · [PDF v2](https://arxiv.org/pdf/2506.23260v2)
+
 ---
 
-## 5. How AI can help defend against these threats
+## Appendix A. Research interpretation: Endpoint ADR
 
-The survey discusses defensive mechanisms and future research directions, including semantic anomaly detection, adversarial training, provenance verification, and adaptive authorization. [2](https://arxiv.org/html/2506.23260v2)
+*The following is an application of the survey to an endpoint detection-and-response research project. It is not part of the original paper.*
+
+Related study: [Endpoint ADR Literature Survey]({{ '/posts/endpoint-adr-literature-survey/' | relative_url }}).
+
+### A.1. Endpoint risk formulation
+
+I would extend this formulation for your research by including endpoint state:
+
+$$
+r_t=D_\psi(u,H_t,a_t,s_t,P)
+$$
+
+| Symbol | Meaning |
+| --- | --- |
+| $$D_\psi$$ | ADR detection model |
+| $$u$$ | Original authorized user objective |
+| $$H_t$$ | Agent interaction history |
+| $$a_t$$ | Proposed or observed action |
+| $$s_t$$ | Endpoint environment state |
+| $$P$$ | Enterprise security policy |
+| $$r_t$$ | Estimated action risk |
+
+This reframes ADR as a **contextual behavioral risk prediction problem**.
+
+Unlike conventional malicious-content classification, this formulation allows the same command or tool call to receive different risk scores depending on its surrounding context.
+
+### A.2. Monitoring surfaces and corroborating telemetry
+
+**Why it matters:** For an endpoint agent, a document, source code comment, README file, or tool response can become part of the model context.
+
+Therefore, the endpoint agent's attack surface includes information that the user never explicitly entered as an instruction.
+
+For Claude Code, I would consider persistent instruction files, agent memory, configuration files, and reusable skills to be important monitoring surfaces for this reason.
+
+From an ADR perspective, these risks reinforce the value of conventional endpoint telemetry:
+
+- Process execution
+- Sensitive file access
+- File modification
+- Network connections
+- Resource consumption
+
+These signals provide independent evidence of security impact.
+
+### A.3. AI-assisted defense design
 
 For your research, I would map these into five technical capabilities.
 
@@ -302,7 +476,7 @@ For your research, I would map these into five technical capabilities.
 | AI-assisted code analysis | Review packages, skills, and MCP implementations | Detect compromised artifacts |
 | Automated security testing | Generate and evaluate controlled scenarios | Improve detector robustness |
 
-### 5.1 Semantic anomaly detection
+#### Semantic anomaly detection
 
 Traditional IDS or EDR commonly analyzes observable events such as process creation, file activity, and network communication.
 
@@ -325,7 +499,7 @@ Fix a failing unit test in the current repository.
 
 This is where LLM-based reasoning could complement conventional endpoint detection.
 
-### 5.2 AI versus deterministic security mechanisms
+#### AI versus deterministic security mechanisms
 
 Not all agent security problems should be solved by AI.
 
@@ -340,9 +514,7 @@ Not all agent security problems should be solved by AI.
 
 The strongest approach is likely a **hybrid architecture combining AI security intelligence and conventional enforcement**.
 
----
-
-## 6. Relevance to your Endpoint ADR project
+## Appendix B. Applications to ADR Sandbox and SLM Fine-tuning
 
 | Area | Relevance | Assessment |
 | --- | --- | --- |
@@ -353,7 +525,7 @@ The strongest approach is likely a **hybrid architecture combining AI security i
 
 *My qualitative relevance assessment, not a paper-reported evaluation.*
 
-### 6.1 Application to your ADR Sandbox dataset
+### B.1. ADR Sandbox dataset
 
 The taxonomy can help organize your simulated scenarios and determine which evidence should be collected.
 
@@ -380,7 +552,7 @@ I would use the following dimensions to label each scenario:
 
 This would allow your dataset to support both binary detection and fine-grained risk diagnosis.
 
-### 6.2 Application to security SLM fine-tuning
+### B.2. Security SLM fine-tuning
 
 The paper's taxonomy could serve as a starting point for designing a multi-task security model.
 
@@ -397,9 +569,7 @@ Rather than training a model only to predict `malicious` or `benign`, you could 
 
 This is my proposed extension of the survey, not a model implemented by its authors.
 
----
-
-## 7. Critical analysis
+## Appendix C. Critical Analysis and Study Recommendations
 
 ### Strengths
 
@@ -419,7 +589,7 @@ This is my proposed extension of the survey, not a model implemented by its auth
 
 The revised December 2025 version is also a snapshot of a rapidly evolving ecosystem, so newer MCP and agent security research should supplement its findings.
 
-## 8. Recommended reading order
+### C.1. Recommended reading order
 
 For your purposes, I would prioritize the following sections rather than reading the entire paper sequentially.
 
@@ -433,7 +603,7 @@ For your purposes, I would prioritize the following sections rather than reading
 | VI | MCP and A2A security | Essential |
 | VII-A, G, I | Open challenges and defenses | Essential |
 
-## 9. Key takeaways
+### C.2. Key takeaways
 
 1. **Agent security is a system-level problem**, not merely an LLM alignment problem.
 2. Attack mechanisms can span multiple layers and trust boundaries.
