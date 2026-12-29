@@ -26,7 +26,7 @@ For my professional history, see [LinkedIn](https://www.linkedin.com/in/yu-an-ch
 
 - [Study library]({{ '/study/' | relative_url }}) — indexed paper studies, research surveys, and technical notes.
 - [Personal Knowledge Atlas]({{ '/knowledge-graph/' | relative_url }}) — an interactive map of concepts and learning resources.
-- [Personal thoughts]({{ '/thoughts/' | relative_url }}) — reflections and other interests.
+- [Random Thoughts]({{ '/thoughts/' | relative_url }}) — reflections and other interests.
 
 ## Contact
 

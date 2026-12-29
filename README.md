@@ -5,7 +5,7 @@ Personal website: [ianchen0316.github.io](https://ianchen0316.github.io/).
 ## Content organization
 
 - `/study/`: searchable study library, automatically grouped by subject and note type.
-- `/thoughts/`: personal posts.
+- `/thoughts/`: Random Thoughts and personal posts.
 - `/about/`: profile, CV summary, and contact.
 - `/knowledge-graph/`: existing Personal Knowledge Atlas.
 
