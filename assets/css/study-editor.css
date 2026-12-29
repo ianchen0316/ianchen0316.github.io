@@ -57,3 +57,8 @@ mark.ian-published-pink { background: #f9c4db; color: #472536; }
 .ian-note-item textarea { min-height: 3rem; }
 .ian-panel .ian-divider { border: 0; border-top: 1px solid var(--ian-border); margin: .15rem 0; }
 @media (max-width: 520px) { .ian-tools .ian-hint { margin-left: 0; width: 100%; } .ian-panel-body { padding: .75rem; } }
+.ian-publisher-box { flex: 0 0 auto; border-top: 1px solid var(--ian-border); padding: .5rem .8rem .65rem; background: var(--ian-bg); }
+.ian-publisher-box[hidden] { display: none !important; }
+.ian-publisher-setup-row { display: flex; gap: .4rem .65rem; align-items: center; flex-wrap: wrap; font-size: .8rem; margin: 0 .4rem .4rem; }
+.ian-publisher-setup { font-size: .8rem; color: var(--link-color, #28664a); }
+.ian-publisher-frame { display: block; border: 1px solid var(--ian-border); border-radius: .5rem; width: 100%; height: 190px; background: var(--ian-bg); }

@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-xkxHM0XP+DyBfEHvKnCq7h9G5ftGSxksQH8m2qbmxmA='; connect-src https://api.github.com; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>Secure GitHub publisher</title>
+<style>
+:root { color-scheme: light dark; font: 13px/1.45 system-ui, sans-serif; }
+* { box-sizing: border-box; }
+body { margin: 0; padding: 10px; background: transparent; color: CanvasText; }
+[hidden] { display: none !important; }
+.row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+button, input { font: inherit; border: 1px solid #8887; border-radius: 6px; padding: 7px 9px; color: CanvasText; background: Canvas; }
+button { cursor: pointer; }
+button:disabled { opacity: .5; cursor: not-allowed; }
+input { flex: 1 1 180px; min-width: 0; }
+#publish { background: #28664a; color: white; border-color: #28664a; font-weight: 650; }
+#status { margin: 6px 0 0; overflow-wrap: anywhere; color: CanvasText; font-size: 12px; }
+#status[data-error="true"] { color: #b45309; }
+#target { overflow-wrap: anywhere; opacity: .8; margin: 5px 0 8px; font: 11px/1.4 ui-monospace, monospace; }
+#account { margin-bottom: 8px; }
+h2 { margin: 0; font-size: 14px; font-weight: 650; }
+.help { margin: 5px 0; opacity: .85; font-size: 12px; }
+</style>
+</head>
+<body>
+<h2>Publish to remote</h2>
+<p id="target"></p>
+<div id="auth">
+  <div class="row"><input id="token" type="password" aria-label="Fine-grained GitHub token" placeholder="github_pat_…" autocomplete="off" spellcheck="false"><button id="connect" type="button">Connect GitHub</button></div>
+  <p class="help">Use a short-lived fine-grained token for this repository only. Kept in memory until this page is closed or reloaded.</p>
+</div>
+<div id="account" class="row" hidden><span>Connected as <strong id="login"></strong></span><button id="disconnect" type="button">Disconnect</button></div>
+<button id="publish" type="button" disabled>Publish to GitHub</button>
+<p id="status" role="status" aria-live="polite">Connect once, then publish your drafts directly to the public main branch.</p>
+<script>(() => {
+  'use strict';
+  const ORIGIN = 'https://ianchen0316.github.io';
+  const REPO = 'ianchen0316/ianchen0316.github.io';
+  const API = 'https://api.github.com';
+  const BRANCH = 'main';
+  const get = id => document.getElementById(id);
+  const tokenInput = get('token'), connectButton = get('connect'), disconnectButton = get('disconnect');
+  const publishButton = get('publish'), status = get('status'), auth = get('auth'), account = get('account');
+  let token = '', staged = null, busy = false;
+
+  function send(type, extra = {}) { parent.postMessage({ type, ...extra }, ORIGIN); }
+  function message(value, error = false) {
+    status.textContent = value;
+    status.dataset.error = String(error);
+  }
+  function render() {
+    auth.hidden = !!token;
+    account.hidden = !token;
+    connectButton.disabled = busy;
+    disconnectButton.disabled = busy;
+    tokenInput.disabled = busy;
+    publishButton.disabled = !token || !staged || busy;
+    publishButton.textContent = busy ? 'Working…' : 'Publish to GitHub';
+    get('target').textContent = staged ? staged.path + ' → main' : 'No unpublished draft';
+  }
+  function validStage(value) {
+    return value && typeof value.revision === 'number' &&
+      typeof value.path === 'string' && /^_posts\/(?:[\w.-]+\/)*[\w.-]+\.(?:md|markdown)$/i.test(value.path) &&
+      !value.path.split('/').some(p => p === '.' || p === '..') &&
+      typeof value.sha === 'string' && /^[a-f0-9]{40}$/i.test(value.sha) &&
+      typeof value.source === 'string' && value.source.length <= 1000000 &&
+      /^(?:\uFEFF)?---[ \t]*\r?\n/.test(value.source);
+  }
+  window.addEventListener('message', event => {
+    if (event.source !== parent || event.origin !== ORIGIN || event.data?.type !== 'ian-publisher-draft') return;
+    staged = validStage(event.data.draft) ? event.data.draft : null;
+    render();
+  });
+  function endpoint(path) { return API + '/repos/' + REPO + '/contents/' + path.split('/').map(encodeURIComponent).join('/'); }
+  async function request(url, credential, method = 'GET', payload = undefined) {
+    // Credential never leaves this opaque-origin frame except as GitHub's Authorization header.
+    const allowed = new URL(url);
+    if (allowed.origin !== API) throw new Error('Invalid API destination.');
+    const res = await fetch(url, {
+      method, credentials: 'omit', cache: 'no-store', redirect: 'error',
+      headers: { Accept: 'application/vnd.github+json', Authorization: 'Bearer ' + credential,
+        ...(payload ? { 'Content-Type': 'application/json' } : {}) },
+      ...(payload ? { body: JSON.stringify(payload) } : {})
+    });
+    if (!res.ok) { const err = new Error('GitHub returned HTTP ' + res.status + '.'); err.status = res.status; throw err; }
+    return res.json();
+  }
+  function base64(text) {
+    const bytes = new TextEncoder().encode(text);
+    let binary = '';
+    for (let i = 0; i < bytes.length; i += 8192) binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
+    return btoa(binary);
+  }
+  function explain(error) {
+    if (error.status === 401) return 'Authentication expired or invalid. Reconnect with a valid fine-grained token.';
+    if (error.status === 403) return 'GitHub denied access. Check token repository selection, Contents: Read and write permission, expiration, and branch rules.';
+    if (error.status === 404) return 'Repository or file not accessible with this token.';
+    if (error.status === 409 || error.status === 422) return 'GitHub rejected the update (conflict, validation, or branch rule). Your draft is still local; reload and reconcile before retrying.';
+    if (error.status === 429) return 'GitHub rate limit reached. Wait and retry.';
+    return 'GitHub request failed or its outcome is uncertain. Your draft is retained. Reopen the editor to check the remote revision before retrying.';
+  }
+  async function connect() {
+    if (busy || token) return;
+    let candidate = tokenInput.value.trim();
+    tokenInput.value = '';
+    if (!/^github_pat_[A-Za-z0-9_]+$/.test(candidate)) {
+      message('Enter a fine-grained GitHub token (github_pat_…). Do not use a classic PAT.', true); return;
+    }
+    busy = true; render(); message('Connecting to GitHub…');
+    try {
+      const user = await request(API + '/user', candidate);
+      if (String(user.login).toLowerCase() !== 'ianchen0316') throw new Error('WRONG_ACCOUNT');
+      const repo = await request(API + '/repos/' + REPO, candidate);
+      if (repo.full_name?.toLowerCase() !== REPO || repo.permissions?.push === false) throw new Error('NO_PERMISSION');
+      token = candidate;
+      get('login').textContent = '@' + user.login;
+      message('Connected for this page. Publish commits the current draft to the public repository.');
+    } catch (error) {
+      message(error.message === 'WRONG_ACCOUNT' ? 'Connect as the owner of this repository.' :
+        error.message === 'NO_PERMISSION' ? 'This account/token does not have repository write access.' : explain(error), true);
+    } finally { candidate = ''; busy = false; render(); }
+  }
+  connectButton.addEventListener('click', connect);
+  tokenInput.addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); connect(); } });
+  disconnectButton.addEventListener('click', () => {
+    if (busy) return;
+    token = ''; tokenInput.value = ''; get('login').textContent = '';
+    message('Disconnected. The token has been removed from this page.');
+    render();
+  });
+  publishButton.addEventListener('click', async () => {
+    if (busy || !token || !validStage(staged)) return;
+    const draft = { ...staged }, credential = token;
+    busy = true; render(); message('Checking remote revision…');
+    send('ian-publisher-start', { revision: draft.revision });
+    try {
+      const url = endpoint(draft.path);
+      const remote = await request(url + '?ref=' + BRANCH, credential);
+      const content = base64(draft.source);
+      if (!/^[a-f0-9]{40}$/i.test(remote.sha || '')) throw new Error('BAD_RESPONSE');
+      if (remote.sha !== draft.sha) {
+        if (remote.encoding === 'base64' && remote.content?.replace(/\s/g, '') === content) {
+          // Recover safely if a previous attempt committed but the response was lost.
+          message('This exact draft is already on GitHub.');
+          send('ian-publisher-success', { revision: draft.revision, sha: remote.sha, commit: null, already: true });
+        } else {
+          message('Remote file changed. Nothing was overwritten. Export and reconcile the draft before publishing.', true);
+          send('ian-publisher-conflict', { revision: draft.revision });
+        }
+        return;
+      }
+      message('Committing to GitHub…');
+      const result = await request(url, credential, 'PUT', {
+        message: 'Update study note: ' + draft.path.split('/').pop(),
+        content, sha: draft.sha, branch: BRANCH
+      });
+      if (!/^[a-f0-9]{40}$/i.test(result.content?.sha || '') || !/^[a-f0-9]{40}$/i.test(result.commit?.sha || '')) throw new Error('BAD_RESPONSE');
+      message('Published to GitHub. GitHub Pages will rebuild automatically.');
+      send('ian-publisher-success', { revision: draft.revision, sha: result.content.sha, commit: result.commit.sha });
+    } catch (error) {
+      if (error.status === 401) token = '';
+      message(explain(error), true);
+      if (error.status === 409 || error.status === 422) send('ian-publisher-conflict', { revision: draft.revision });
+      else send('ian-publisher-failure', { revision: draft.revision });
+    } finally {
+      busy = false;
+      if (staged?.revision === draft.revision) staged = null;
+      render();
+      send('ian-publisher-finished', { revision: draft.revision });
+    }
+  });
+  new ResizeObserver(() => send('ian-publisher-size', { height: Math.ceil(document.body.getBoundingClientRect().height) })).observe(document.body);
+  render();
+  send('ian-publisher-ready');
+})();
+</script>
+</body>
+</html>

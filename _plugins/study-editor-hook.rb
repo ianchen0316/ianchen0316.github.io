@@ -9,8 +9,8 @@ Jekyll::Hooks.register :posts, :post_render do |post|
   next unless path.start_with?('_posts/') && path.match?(/\.(md|markdown)\z/i)
 
   base = post.site.config['baseurl'].to_s
-  css = CGI.escapeHTML("#{base}/assets/css/study-editor.css")
-  js = CGI.escapeHTML("#{base}/assets/js/study-editor.js")
+  css = CGI.escapeHTML("#{base}/assets/css/study-editor.css?v=2")
+  js = CGI.escapeHTML("#{base}/assets/js/study-editor.js?v=2")
   source = CGI.escapeHTML(path)
   tags = %(<link rel="stylesheet" href="#{css}"><script defer src="#{js}" data-source="#{source}"></script>)
   # Chirpy can omit optional closing tags when compressing HTML.

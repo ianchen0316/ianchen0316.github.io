@@ -39,6 +39,9 @@
   let selectedTab = '';
   let past = [], future = [];
   let readySource = null;
+  let publisherFrame = null, publisherReady = false, publisherRevision = 0;
+  let latestSnapshot = null, inFlightSnapshot = null, publisherNotice = null, blockedSha = null;
+  const sentSnapshots = new Map();
 
   function el(tag, className, value) {
     const n = document.createElement(tag);
@@ -104,20 +107,95 @@
   const closeButton = btn('Close', () => closePanel());
   header.append(title, closeButton);
   const body = el('div', 'ian-panel-body');
-  panel.append(header, body);
+  const publisherBox = el('div', 'ian-publisher-box');
+  publisherBox.hidden = true;
+  const setup = el('a', 'ian-publisher-setup', 'Create fine-grained token ↗');
+  setup.href = 'https://github.com/settings/personal-access-tokens/new'; setup.target = '_blank'; setup.rel = 'noopener noreferrer';
+  const setupInfo = el('span', 'ian-hint', 'Select only this website repository; Contents: Read and write.');
+  const setupRow = el('div', 'ian-publisher-setup-row');
+  setupRow.append(setup, setupInfo);
+  publisherBox.append(setupRow);
+  panel.append(header, body, publisherBox);
   document.body.append(panel);
   function openPanel(name) {
     hideSelection();
     panel.hidden = false;
     title.textContent = name;
     body.replaceChildren();
+    publisherBox.hidden = true; publisherNotice = null;
     return body;
   }
   function closePanel() {
     panel.hidden = true;
     selectedTab = '';
+    publisherNotice = null;
     editButton.focus();
   }
+  // The publisher is sandboxed without allow-same-origin. Its token is never
+  // passed to this page; messages contain only the draft and publication result.
+  function ensurePublisher() {
+    publisherBox.hidden = false;
+    if (publisherFrame) { syncPublisher(); return; }
+    publisherFrame = el('iframe', 'ian-publisher-frame');
+    publisherFrame.title = 'Secure GitHub publisher';
+    publisherFrame.setAttribute('sandbox', 'allow-scripts');
+    publisherFrame.setAttribute('referrerpolicy', 'no-referrer');
+    publisherFrame.src = new URL('../study-publisher.html?v=1', script.src).href;
+    publisherBox.append(publisherFrame);
+  }
+  function syncPublisher() {
+    if (!publisherFrame || !publisherReady || selectedTab !== 'editor') return;
+    const eligible = draft && draft.sha !== blockedSha && (!current || draft.sha === current.sha);
+    // Snapshot by revision; never discard edits made while a request is running.
+    const snapshot = eligible ? { ...draft, revision: ++publisherRevision } : null;
+    latestSnapshot = snapshot;
+    if (snapshot) {
+      sentSnapshots.set(snapshot.revision, snapshot);
+      if (sentSnapshots.size > 100) sentSnapshots.delete(sentSnapshots.keys().next().value);
+    }
+    publisherFrame.contentWindow.postMessage({
+      type: 'ian-publisher-draft',
+      draft: snapshot ? { revision: snapshot.revision, path: sourcePath,
+        sha: snapshot.sha, source: snapshot.front + snapshot.body } : null
+    }, '*'); // The sandbox has an opaque origin. No credential is sent.
+  }
+  window.addEventListener('message', event => {
+    if (!publisherFrame || event.source !== publisherFrame.contentWindow || event.origin !== 'null') return;
+    const m = event.data;
+    if (!m || typeof m.type !== 'string') return;
+    if (m.type === 'ian-publisher-ready') {
+      publisherReady = true; syncPublisher(); return;
+    }
+    if (m.type === 'ian-publisher-size') {
+      if (typeof m.height === 'number' && Number.isFinite(m.height)) publisherFrame.style.height = Math.max(115, Math.min(265, m.height + 2)) + 'px';
+      return;
+    }
+    if (m.type === 'ian-publisher-start') {
+      inFlightSnapshot = sentSnapshots.get(m.revision) || null; return;
+    }
+    const sent = inFlightSnapshot?.revision === m.revision ? inFlightSnapshot : sentSnapshots.get(m.revision);
+    if (!sent) return;
+    if (m.type === 'ian-publisher-success' && /^[a-f0-9]{40}$/i.test(m.sha || '')) {
+      current = { sha: m.sha, front: sent.front, body: sent.body };
+      if (draft?.sha === sent.sha) {
+        if (draft.front + draft.body === sent.front + sent.body) draft = null;
+        else draft = { ...draft, sha: m.sha }; // Edits during publication remain local.
+        write(':draft', draft);
+      }
+      updateBar();
+      publisherNotice?.(draft ? 'Published previous revision. Newer edits remain in your local draft.' :
+        'Published to GitHub. GitHub Pages deployment will run automatically.', false, m.commit);
+      syncPublisher();
+    } else if (m.type === 'ian-publisher-conflict') {
+      blockedSha = sent.sha;
+      publisherNotice?.('Publish blocked: GitHub rejected the update or the remote revision changed. Your draft remains local. Export and reconcile with the latest source.', true);
+    } else if (m.type === 'ian-publisher-failure') {
+      publisherNotice?.('Publishing did not complete. Your draft is retained; check the publisher panel for details.', true);
+    } else if (m.type === 'ian-publisher-finished') {
+      inFlightSnapshot = null;
+      syncPublisher();
+    }
+  });
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape') { hideSelection(); if (!panel.hidden) closePanel(); }
   });
@@ -281,6 +359,7 @@
   async function loadSource() {
     if (!loading) loading = fetchSource().then(remote => {
       current = remote;
+      if (draft && draft.sha === remote.sha) blockedSha = null;
       if (draft && draft.front + draft.body === remote.front + remote.body) {
         draft = null; write(':draft', null);
       }
@@ -335,7 +414,7 @@
     let last = editor.value;
     past = []; future = []; readySource = null;
     const actions = el('div', 'ian-actions');
-    const publish = btn('Check & copy for GitHub', prepare, 'ian-primary');
+    const publish = btn('Manual publish: check & copy', prepare);
     const github = el('a', 'ian-button', 'Open GitHub editor');
     github.href = editUrl; github.target = '_blank'; github.rel = 'noopener noreferrer'; github.hidden = true;
     const undo = btn('Undo', () => history(-1));
@@ -346,6 +425,7 @@
       if (draft && current && draft.sha !== current.sha) message('The GitHub file changed after this draft was started. Export your draft, then merge into the latest version manually. Publishing is blocked until the conflict is resolved.', true);
       else if (storageError) message('Local storage unavailable. Download a backup before closing.', true);
       else message(draft ? 'Draft saved locally. Not published.' : 'No unpublished changes.');
+      syncPublisher();
     }
     function changed(record = true) {
       if (editor.value === last) return;
@@ -378,8 +458,19 @@
       }));
     const publishing = el('div', 'ian-actions');
     publishing.append(publish, github);
+    const commitLink = el('a', 'ian-button', 'View published commit');
+    commitLink.hidden = true; commitLink.target = '_blank'; commitLink.rel = 'noopener noreferrer';
+    publishing.append(commitLink);
     body.append(actions, editor, footer, el('hr', 'ian-divider'), publishing,
-      el('p', 'ian-hint', 'Publishing uses GitHub’s own authentication: check/copy the complete Markdown, open the GitHub editor, select all, paste, review the diff, and commit. No GitHub credentials are stored or requested by this site.'));
+      el('p', 'ian-hint', 'Direct publishing is below. Manual publishing remains available as a fallback.'));
+    publisherNotice = (text, error, commit) => {
+      if (!status.isConnected) return;
+      if (commit && /^[a-f0-9]{40}$/i.test(commit)) {
+        commitLink.href = 'https://github.com/' + REPO + '/commit/' + commit; commitLink.hidden = false;
+      }
+      refresh(); message(text, error);
+    };
+    ensurePublisher();
     async function prepare() {
       publish.disabled = true; readySource = null; github.hidden = true;
       try {
