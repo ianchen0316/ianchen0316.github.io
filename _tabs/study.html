@@ -2,18 +2,18 @@
 title: Study
 icon: fas fa-book-open
 order: 1
-description: Searchable study notes organized by domain and note type.
+description: "Search full-text study notes, Stanford CS336 lectures, AI agent security papers, endpoint ADR research, and LLM concepts."
 ---
-<link rel="stylesheet" href="{{ '/assets/css/study-hub.css' | relative_url }}">
-<div class="study-hub" id="study-library">
-  <p>Research surveys, paper studies, and concept notes grouped by subject. Use the filters to find a note, or explore relationships in the <a href="{{ '/knowledge-graph/' | relative_url }}">Knowledge Atlas</a>.</p>
+<link rel="stylesheet" href="{{ '/assets/css/study-hub.css?v=2' | relative_url }}">
+<div class="study-hub" id="study-library" data-index-url="{{ '/assets/search/study-index.json' | relative_url }}">
+  <p>Research surveys, paper studies, and concept notes grouped by subject. Search across note titles, tags and full article content; use the filters to narrow your results, or explore relationships in the <a href="{{ '/knowledge-graph/' | relative_url }}">Knowledge Atlas</a>.</p>
   {% assign notes = site.posts | where: "section", "study" %}
   {% assign domains = notes | group_by: "study_domain" | sort: "name" %}
   {% assign types = notes | map: "note_type" | uniq | sort %}
   <div class="hub-filters" hidden>
     <div class="hub-filter-search">
       <label for="study-search">Search notes</label>
-      <input id="study-search" type="search" placeholder="Title, tag, concept…" autocomplete="off">
+      <input id="study-search" type="search" placeholder="Search full notes, topics, terms…" autocomplete="off">
     </div>
     <div>
       <label for="study-domain">Subject</label>
@@ -30,7 +30,7 @@ description: Searchable study notes organized by domain and note type.
     <h2>{{ domain.name | escape }}</h2>
     <div class="hub-list">
       {% for note in domain.items %}
-      <article class="hub-entry" data-study-note data-domain="{{ note.study_domain | escape }}" data-type="{{ note.note_type | escape }}">
+      <article class="hub-entry" data-study-note data-url="{{ note.url | relative_url | escape }}" data-domain="{{ note.study_domain | escape }}" data-type="{{ note.note_type | escape }}">
         <div class="hub-meta">{{ note.note_type | escape }} · <time datetime="{{ note.date | date_to_xmlschema }}">{{ note.date | date: "%b %d, %Y" }}</time></div>
         <h3><a href="{{ note.url | relative_url }}">{{ note.title | escape }}</a></h3>
         {% if note.description %}<p>{{ note.description | escape }}</p>{% endif %}
@@ -42,4 +42,4 @@ description: Searchable study notes organized by domain and note type.
   {% endfor %}
   <p id="study-empty" hidden>No matching notes. Try a different search or filter.</p>
 </div>
-<script src="{{ '/assets/js/study-library.js' | relative_url }}" defer></script>
+<script src="{{ '/assets/js/study-library.js?v=2' | relative_url }}" defer></script>

@@ -1,0 +1,19 @@
+---
+layout: null
+sitemap: false
+permalink: /assets/search/study-index.json
+---
+[
+{%- assign notes = site.posts | where: "section", "study" -%}
+{%- for note in notes -%}
+  {
+    "url": {{ note.url | relative_url | jsonify }},
+    "title": {{ note.title | jsonify }},
+    "description": {{ note.description | default: "" | jsonify }},
+    "domain": {{ note.study_domain | default: "" | jsonify }},
+    "type": {{ note.note_type | default: "" | jsonify }},
+    "tags": {{ note.tags | jsonify }},
+    "body": {{ note.content | strip_html | normalize_whitespace | jsonify }}
+  }{% unless forloop.last %},{% endunless %}
+{%- endfor -%}
+]

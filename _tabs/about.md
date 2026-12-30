@@ -3,6 +3,7 @@ title: About & CV
 icon: fas fa-user
 order: 3
 permalink: /about/
+description: "Ian Chen (Yu-An Chen), Staff Data Scientist in cybersecurity, AI agents and machine learning. Research interests, experience, CV and contact."
 ---
 
 ## Hi, I'm Ian Chen (Yu-An Chen).
@@ -50,3 +51,5 @@ I'm currently studying how to tell whether a coding agent’s actions match the 
 - Email: [kevinz47258369@gmail.com](mailto:kevinz47258369@gmail.com)
 - [LinkedIn](https://www.linkedin.com/in/yu-an-chen-009022b1/)
 - [GitHub](https://github.com/ianchen0316)
+
+[Privacy]({{ '/privacy/' | relative_url }})

@@ -13,6 +13,15 @@ Every Markdown post now has a Study Tools bar.
 - The publisher checks the remote blob SHA and supplies that same SHA to GitHub's file-update API. A newer remote version or rejected update is not overwritten; download the draft and reconcile with the latest source. The manual GitHub editor workflow remains available as a fallback.
 - Private annotations are browser/device-specific; clear site data or discard a draft only after backing it up if needed. Painted highlights use the CSS Custom Highlight API, with a saved-quote list on unsupported browsers.
 
+## Search visibility and monetization
+
+- The homepage links to the study library's full-text search. Jekyll generates `/assets/search/study-index.json` solely from published study notes on every build. Results are ranked within their subject groups and include matching passages. Searches run in the browser, not on an external search service.
+- Chirpy's existing SEO integration produces canonical metadata and a sitemap. `/robots.txt` advertises the sitemap. The editor's standalone publisher is excluded from the sitemap and marked noindex.
+- **Google Search Console**: create a URL-prefix property for `https://ianchen0316.github.io/`, add its HTML meta verification content in `webmaster_verifications.google` in `_config.yml`, deploy, verify ownership, and submit `sitemap.xml`. No verification code is fabricated.
+- **AdSense**: create an account and add the site in the AdSense dashboard. Set a real `pub-################` ID in `adsense.publisher_id` in `_config.yml`. Jekyll then generates the corresponding `/ads.txt` and homepage ownership meta tag. Request Google review using its metadata or ads.txt verification method. With the ID blank neither is generated.
+- Advertising JavaScript is deliberately not enabled. Before enabling it, confirm GitHub Pages permits the intended monetization, obtain site approval, configure applicable Google-certified consent controls, update the privacy notice, and isolate private editor/draft storage from advertising scripts. Do not place ads near private editor controls. Review Google's publisher policies; avoid self-clicks or incentivized traffic.
+- See the public privacy notice at `/privacy/`.
+
 ## Content organization
 
 - `/study/`: searchable study library, automatically grouped by subject and note type.

@@ -1,9 +1,9 @@
 ---
 layout: page
-title: Ian's Study Notebook
-description: Personal study library, research notes, and reflections.
+title: "AI, LLM & Agent Security Study Notes"
+description: "Ian Chen's technical study notebook: Stanford CS336 language models, AI agent security research, endpoint ADR, paper reviews and machine learning."
 ---
-<link rel="stylesheet" href="{{ '/assets/css/study-hub.css' | relative_url }}">
+<link rel="stylesheet" href="{{ '/assets/css/study-hub.css?v=2' | relative_url }}">
 <div class="study-hub">
   <section class="hub-intro">
     <div class="hub-eyebrow">Ian Chen · Yu-An Chen</div>
@@ -16,6 +16,11 @@ description: Personal study library, research notes, and reflections.
   </section>
   <section class="hub-section">
     <h2>Study library</h2>
+    <form class="hub-home-search" role="search" action="{{ '/study/' | relative_url }}" method="get">
+      <label class="visually-hidden" for="home-search">Search study notes</label>
+      <input id="home-search" name="q" type="search" placeholder="Search notes, papers, and concepts…" required>
+      <button type="submit">Search</button>
+    </form>
     {% assign notes = site.posts | where: "section", "study" %}
     {% assign domains = notes | group_by: "study_domain" | sort: "name" %}
     <div class="hub-grid">
@@ -50,4 +55,5 @@ description: Personal study library, research notes, and reflections.
     <p>Reflections and interests beyond technical study.</p>
     <a href="{{ '/thoughts/' | relative_url }}">Read Random Thoughts →</a>
   </section>
+  <p class="hub-meta"><a href="{{ '/privacy/' | relative_url }}">Privacy</a></p>
 </div>
